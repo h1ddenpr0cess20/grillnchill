@@ -234,10 +234,28 @@ export function buildTray(GFX) {
 export function buildSauce(GFX) {
   const group = new GFX.Group();
   group.name = 'sauce';
-  const jar = new GFX.Mesh(new GFX.LatheGeometry([[0, 0], [1.5, 0], [1.62, 0.15], [1.65, 2.6], [1.45, 2.9], [1.45, 3.15]].map(([x, y]) => new GFX.Vector2(x, y)), 40),
+  const lathe = (points) => new GFX.LatheGeometry(points.map(([x, y]) => new GFX.Vector2(x, y)), 40);
+  /**
+   * The glass: up the outside, over a rounded lip and back down the inside
+   * of the neck to the sauce, so it has a wall to look into rather than an
+   * open lathe that shows the table through its mouth.
+   */
+  const jar = new GFX.Mesh(lathe([[0, 0], [1.5, 0], [1.62, 0.15], [1.65, 2.6], [1.45, 2.9], [1.45, 3.1], [1.42, 3.2], [1.36, 3.22], [1.31, 3.16], [1.31, 2.92], [1.33, 2.8]]),
     new GFX.MeshPhysicalMaterial({ name: 'sauce-jar', color: 0x3c120a, roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 }));
   jar.name = 'sauce-jar';
   jar.castShadow = true;
+  /**
+   * The sauce itself, filled to the shoulder: a thick, glossy surface that
+   * creeps a little way up the glass, with a darker smear on the inside of
+   * the neck where the brush has been wiped.
+   */
+  const sauce = new GFX.Mesh(lathe([[1.335, 2.86], [1.3, 2.81], [1.18, 2.79], [0.6, 2.78], [0, 2.78]]),
+    new GFX.MeshPhysicalMaterial({ name: 'sauce', color: 0x5c1a0c, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 0.3, sheenColor: 0x8a2c14 }));
+  sauce.name = 'sauce';
+  const smear = new GFX.Mesh(new GFX.CylinderGeometry(1.305, 1.305, 0.34, 40, 1, true, Math.PI * 0.3, Math.PI * 0.5).translate(0, 3.0, 0),
+    new GFX.MeshPhysicalMaterial({ name: 'sauce-smear', color: 0x4a1409, roughness: 0.25, clearcoat: 0.8, side: GFX.DoubleSide }));
+  smear.name = 'sauce-smear';
+  group.add(sauce, smear);
   const label = new GFX.Mesh(new GFX.CylinderGeometry(1.67, 1.67, 1.5, 40, 1, true, -Math.PI * 0.55, Math.PI * 1.1).translate(0, 1.35, 0),
     new GFX.MeshStandardMaterial({ name: 'sauce-label', color: 0xffffff, map: sauceLabel(GFX), roughness: 0.6 }));
   label.name = 'sauce-label';
