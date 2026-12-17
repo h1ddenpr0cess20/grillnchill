@@ -3,7 +3,8 @@
  * fence, string lights along the top of it, and on the table the grill on
  * the right, the board on the left, the sheet pan of raw food behind the
  * board, the chimney starter behind the grill, the sauce, the salt and the
- * pepper to hand, the plate out in front, and the cooler at the far end.
+ * pepper to hand, the plate out in front; on a phone, the cooler and the
+ * sack of charcoal at the back too.
  *
  * Everything is placed here and nowhere else. The simulations work in the
  * frames of the things they are about — the grill's, the board's, the
@@ -24,19 +25,20 @@ import { dusk, seeded } from './textures.js';
  */
 export const LAYOUTS = Object.freeze({
   wide: {
-    grill: { x: 10.5, z: 0.6 },
+    grill: { x: 12, z: 0.6 },
     board: { x: -11.6, z: 3.8 },
-    tray: { x: -12.2, z: -9.0 },
-    chimney: { x: 26.5, z: -7.8 },
-    sauce: { x: -1.6, z: -8.6 },
+    tray: { x: -13.3, z: -8.8 },
+    chimney: { x: 29.6, z: -7.8 },
+    sauce: { x: -3.2, z: -8.6 },
     salt: { x: -21.8, z: 9.6 },
     mill: { x: -21.8, z: 4.2 },
-    towel: { x: 26.8, z: 6.2, yaw: 1.5 },
+    towel: { x: 28.8, z: 6.2, yaw: 1.5 },
     plate: { x: -1.2, z: 12.4 },
-    probe: { x: 9.2, z: 11.8 },
+    probe: { x: 10.7, z: 11.8 },
     spatula: { x: -9.4, z: 13.8, yaw: -Math.PI / 2 },
-    cooler: { x: -36, z: -5.5 },
-    sack: { x: 38, z: -9.5 },
+    /** No room in the wide shot for the cooler and the sack without shrinking the grill: they stay in the shed. */
+    cooler: null,
+    sack: null,
     fence: -14.6,
   },
   tall: {
@@ -44,7 +46,7 @@ export const LAYOUTS = Object.freeze({
     grill: { x: 0, z: -24 },
     board: { x: 0, z: -6.8 },
     tray: { x: -0.2, z: 5.2 },
-    chimney: { x: 14.6, z: -28 },
+    chimney: { x: 16.8, z: -28 },
     sauce: { x: -14, z: -27.4 },
     salt: { x: 10.8, z: -9.4 },
     mill: { x: 10.8, z: -4.2 },
@@ -53,7 +55,7 @@ export const LAYOUTS = Object.freeze({
     probe: { x: -9.5, z: 14.2 },
     spatula: { x: 9.6, z: 14.4, yaw: Math.PI / 2 },
     cooler: { x: -21, z: -36 },
-    sack: { x: 21, z: -37 },
+    sack: { x: 27, z: -36 },
     fence: -40.5,
   },
 });
@@ -184,9 +186,11 @@ export function buildKitchen({ stage, GFX }) {
     probe.group.position.set(LAYOUT.probe.x, 0.9, LAYOUT.probe.z);
     spatula.group.position.set(LAYOUT.spatula.x, 0.03, LAYOUT.spatula.z);
     spatula.group.rotation.set(0, LAYOUT.spatula.yaw, 0);
-    cooler.group.position.set(LAYOUT.cooler.x, 0, LAYOUT.cooler.z);
-    cooler.group.rotation.y = name === 'wide' ? 0.35 : 0.1;
-    sack.group.position.set(LAYOUT.sack.x, 0, LAYOUT.sack.z);
+    cooler.group.visible = Boolean(LAYOUT.cooler);
+    if (LAYOUT.cooler) cooler.group.position.set(LAYOUT.cooler.x, 0, LAYOUT.cooler.z);
+    cooler.group.rotation.y = 0.1;
+    sack.group.visible = Boolean(LAYOUT.sack);
+    if (LAYOUT.sack) sack.group.position.set(LAYOUT.sack.x, 0, LAYOUT.sack.z);
     sack.group.rotation.y = -0.4;
     plate.group.position.set(LAYOUT.plate.x, 0, LAYOUT.plate.z);
     frames.plate.position.set(LAYOUT.plate.x, PLATE.floor * PLATE_SCALE, LAYOUT.plate.z);

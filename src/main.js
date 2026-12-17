@@ -85,11 +85,17 @@ game.on((e) => {
   }
   if (e.type === 'on-grill' || e.type === 'flip' || e.type === 'press') {
     const f = e.food;
-    if (game.fire.heatAt(f.pos[0], f.pos[2]) > 0.3) {
+    if (game.where.get(f) === 'grill' && game.fire.heatAt(f.pos[0], f.pos[2]) > 0.3) {
       const p = onGrate(f.pos[0], 0.4, f.pos[2]);
       particles.burst('steam', p.x, p.y, p.z, e.type === 'press' ? 8 : 4, 2);
       if (e.type === 'press') particles.burst('spark', p.x, p.y - 2, p.z, 10, 2);
     }
+  }
+  if (e.type === 'salt' || e.type === 'pepper') {
+    /** The grains fall from the shaker or the mill, wherever it is held, onto the food under it. */
+    const g = (e.type === 'salt' ? kitchen.props.salt : kitchen.props.mill).group;
+    const from = g.localToWorld(at.set(0, e.type === 'salt' ? 0.2 : 0, 0)).clone();
+    particles.burst(e.type, from.x - 1, from.y - 0.5, from.z - 1, 22, 2.2);
   }
   if (e.type === 'plated') document.body.dataset.plated = 'true';
   if (e.type === 'reset') delete document.body.dataset.plated;

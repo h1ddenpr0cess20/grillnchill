@@ -48,6 +48,9 @@ export const FAST = 8;
 /** How hard the chimney pours, in fuel a second, while it is tipped over the grill. */
 const POUR = 40;
 
+/** How much one click over the grate pours, of the chimney's 160: six or seven clicks empty it. */
+const POUR_CLICK = 26;
+
 /** The knife's chop: down, a beat on the board, back up. */
 const CHOP = { down: 0.07, up: 0.14 };
 
@@ -112,7 +115,7 @@ export function createGame({ stage, GFX, kitchen }) {
     out.push({ name: 'pepper', at: kitchen.props.mill.group.localToWorld(v3(0, 2.2, 0)), r: 42 });
     if (!state.probeIn && state.hand.tool !== 'probe') out.push({ name: 'probe', at: kitchen.probe.group.localToWorld(v3(0, 0, 0)), r: 40 });
     out.push({ name: 'towel', at: kitchen.props.towel.group.localToWorld(v3(0, 0.3, 0)), r: 54 });
-    out.push({ name: 'can', at: kitchen.cooler.can.localToWorld(v3(0, 2.4, 0)), r: 36 });
+    if (kitchen.cooler.group.visible) out.push({ name: 'can', at: kitchen.cooler.can.localToWorld(v3(0, 2.4, 0)), r: 36 });
     return out;
   }
 
@@ -184,13 +187,19 @@ export function createGame({ stage, GFX, kitchen }) {
   /* ------------------------------------------------------------------ */
 
   /** Lays `foods` out on the sheet pan in rows, as they come, each turned the long way left to right. */
-  function setOut(list, where = 'tray', area = where === 'tray' ? { w: TRAY.w - 0.6, d: TRAY.d - 0.6 } : { w: BOARD.w - 1.4, d: BOARD.d - 1.4 }) {
+  /**
+   * Lays `list` out on the tray or the board in rows, with the spare room
+   * shared out evenly between the pieces and round the edges, so nothing
+   * touches its neighbor or the rim. Only if they do not fit does it close
+   * the gaps up.
+   */
+  function setOut(list, where = 'tray', area = where === 'tray' ? { w: TRAY.w - 0.9, d: TRAY.d - 0.9 } : { w: BOARD.w - 1.4, d: BOARD.d - 1.4 }) {
     const rows = [];
     let row = { items: [], w: 0, d: 0 };
     for (const food of list) {
       const b = food.bounds;
-      const w = b.x * 2 + 0.35, d = b.z * 2 + 0.35;
-      if (row.items.length && row.w + w > area.w) {
+      const w = b.x * 2, d = b.z * 2;
+      if (row.items.length && row.w + w + 0.5 * row.items.length > area.w) {
         rows.push(row);
         row = { items: [], w: 0, d: 0 };
       }
@@ -200,16 +209,18 @@ export function createGame({ stage, GFX, kitchen }) {
     }
     if (row.items.length) rows.push(row);
     const total = rows.reduce((a, r) => a + r.d, 0);
-    let z = -total / 2;
+    const gz = Math.max(0.2, (area.d - total) / (rows.length + 1));
+    let z = -(total + gz * (rows.length - 1)) / 2;
     for (const r of rows) {
-      let x = -r.w / 2;
+      const gx = Math.max(0.2, (area.w - r.w) / (r.items.length + 1));
+      let x = -(r.w + gx * (r.items.length - 1)) / 2;
       for (const it of r.items) {
         it.food.pos[0] = x + it.w / 2;
         it.food.pos[2] = z + r.d / 2;
         it.food.pos[1] = it.food.lift;
-        x += it.w;
+        x += it.w + gx;
       }
-      z += r.d;
+      z += r.d + gz;
     }
     for (const food of list) put(food, where);
   }
@@ -386,7 +397,20 @@ export function createGame({ stage, GFX, kitchen }) {
 
   /** Over it goes, with the tongs. Not with cheese melting on it. */
   function flip(food = state.selected) {
-    if (!food || state.where.get(food) !== 'grill') return false;
+    const where = food && state.where.get(food);
+    if (!where || state.hand.food === food) return false;
+    if (where !== 'grill') {
+      /** Off the fire it just turns over where it lies: to season the other side, or to plate it best side up. */
+      if (riders(food).length) {
+        emit('flip-loaded', { food });
+        return false;
+      }
+      turnOver(food);
+      put(food, where);
+      state.selected = food;
+      emit('flip', { food });
+      return true;
+    }
     if (riders(food).length) {
       emit('flip-loaded', { food });
       return false;
@@ -461,7 +485,11 @@ export function createGame({ stage, GFX, kitchen }) {
         return false;
       }
       setTool('chimney');
-      kitchen.show('grill');
+      /** Close in on the grate to pour; `setTool` stands back again once the chimney is put down. */
+      if (kitchen.view !== 'grill') {
+        kitchen.show('grill');
+        closedInToPour = true;
+      }
       return true;
     }
     setTool('tongs');
@@ -512,10 +540,18 @@ export function createGame({ stage, GFX, kitchen }) {
   /* Tools                                                               */
   /* ------------------------------------------------------------------ */
 
+  /** Whether the camera closed in on the grill for the pour, and so should stand back after it. */
+  let closedInToPour = false;
+
   function setTool(tool) {
     if (state.hand.food) letGo();
     if (state.hand.tool === tool && tool !== 'tongs') tool = 'tongs';
+    const was = state.hand.tool;
     state.hand.tool = tool;
+    if (was === 'chimney' && tool !== 'chimney' && closedInToPour) {
+      closedInToPour = false;
+      if (kitchen.view === 'grill') kitchen.show('all');
+    }
     emit('tool', { tool });
   }
 
@@ -730,8 +766,13 @@ export function createGame({ stage, GFX, kitchen }) {
   }
 
   function startDrag() {
-    const tool = state.hand.tool;
+    let tool = state.hand.tool;
     const z = press0.zone;
+    /** A drag on a piece off the grate means move it, whatever is in the hand: the tool goes down, the tongs come up. */
+    if (tool !== 'tongs' && tool !== 'brush' && z.food && z.zone !== 'grill' && !state.hand.food) {
+      setTool('tongs');
+      tool = 'tongs';
+    }
     if (tool === 'tongs' && z.food && !state.hand.food) {
       z.food.home = [...z.food.pos];
       pickUp(z.food);
@@ -797,7 +838,7 @@ export function createGame({ stage, GFX, kitchen }) {
     }
     if (hand.tool === 'chimney') {
       if (z.zone === 'grill') {
-        const got = fire.pour(z.point.x, z.point.z, 10);
+        const got = fire.pour(z.point.x, z.point.z, POUR_CLICK);
         if (got > 0) emit('pour', { x: z.point.x, z: z.point.z, amount: got });
         if (fire.state.chimney.fuel <= 0) setTool('tongs');
       } else setTool('tongs');

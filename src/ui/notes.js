@@ -6,6 +6,7 @@
 
 import { TARGET } from '../game/dishes.js';
 import { summarize } from '../game/grade.js';
+import { faceDown } from '../sim/food.js';
 import { units } from './units.js';
 
 const HOLD = 2.5;
@@ -25,6 +26,18 @@ export function createNotes({ game, root = document.body }) {
     check = 0;
   };
   const name = (food) => food.def.name;
+  /** What a pinch or a twist did: which side, and what is still to do — the same faces `season` salts (sim/food.js). */
+  const seasoning = (what, food) => {
+    const slab = food.def.shape === 'slab';
+    const up = slab ? 1 - faceDown(food) : 0;
+    const salted = food.salt[up] >= 1, peppered = food.pepper[up] >= 1;
+    if (!slab) return salted && peppered ? 'Seasoned.' : what === 'salt' ? 'A pinch of salt. Now the pepper.' : 'Pepper on. Now the salt.';
+    const other = 1 - up;
+    if (salted && peppered) {
+      return food.salt[other] >= 1 && food.pepper[other] >= 1 ? 'Seasoned, both sides.' : 'Salt and pepper on this side. Flip it (F) and do the other.';
+    }
+    return what === 'salt' ? 'A pinch of salt on this side. Now the pepper.' : 'Pepper on this side. Now the salt.';
+  };
   game.on((e) => {
     if (e.type === 'light') tell('Lit. Give it a minute to catch — the top coals go gray when it is ready.', 3.2);
     else if (e.type === 'chimney-wait') tell(e.lit > 0 ? `Not yet — only ${Math.round(e.lit * 100)}% caught. Wait for the top to ash over.` : 'Light the chimney first.');
@@ -39,6 +52,7 @@ export function createNotes({ game, root = document.body }) {
     else if (e.type === 'probe-in') tell(`Probe in the ${name(e.food)}.`, 1.4);
     else if (e.type === 'cheese') tell('Cheese on. Lid down and it melts in a minute.', 2.2);
     else if (e.type === 'chill') tell('Ahh. Chill.', 1.6);
+    else if (e.type === 'salt' || e.type === 'pepper') tell(seasoning(e.type, e.food), 2.2);
   });
 
   /** The most pressing thing, or nothing, in order of how much it is costing the dish. */
