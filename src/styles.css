@@ -1,0 +1,887 @@
+/*
+ * Dressed like the menu board of a good brunch place: bottle green and gilt
+ * round the edges, cream card stock for anything to read, a display serif for
+ * names, condensed capitals for labels and an italic serif for asides.
+ */
+
+:root {
+  --ink: #f4ecda;
+  --void: #140c0d;
+  --green-900: #170e10;
+  --green-800: #241417;
+  --green-700: #33191d;
+  --green-600: #4a2329;
+  --gold: #c9a45c;
+  --gold-bright: #e4c584;
+  --gold-dim: rgba(201, 164, 92, 0.42);
+  --gold-faint: rgba(201, 164, 92, 0.16);
+  --display: "Playfair Display", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --condensed: Oswald, "Arial Narrow", "Roboto Condensed", sans-serif-condensed, sans-serif;
+  --hand: Caveat, "Bradley Hand", "Segoe Print", cursive;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--void);
+  color: var(--ink);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  /**
+   * A game, not a page: a finger held down to drag is not asking to select
+   * the ticket's words or for the callout menu, and two quick taps on a
+   * button are two presses, not a zoom.
+   */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+three-d-stage:not(:defined) { visibility: hidden; }
+three-d-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100dvh;
+  touch-action: none;
+}
+
+/** The room going dark at the edges, the way a lit counter does in a dim restaurant. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 52% 46%, transparent 62%, rgba(12, 22, 16, 0.32) 100%);
+}
+
+.chip {
+  font: 500 11px/1 var(--condensed);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.star { font-style: normal; color: var(--gold); margin-right: 4px; }
+
+button {
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* ── the bar ─────────────────────────────────────────────────────────────── */
+
+/*
+ * Centerd along the bottom, as wide as it needs and no wider than the
+ * window: past that it wraps onto another row rather than off the edge.
+ */
+#bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 10px;
+  align-items: stretch;
+  padding: 9px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--green-700), var(--green-800));
+  border: 1px solid var(--gold-dim);
+  box-shadow: inset 0 0 0 3px var(--green-800), inset 0 0 0 4px var(--gold-faint), 0 14px 34px rgba(12, 6, 7, 0.45);
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+}
+
+#bar .group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#bar .heat, #bar .moves, #bar .eggs {
+  padding-right: 10px;
+  border-right: 1px solid var(--gold-faint);
+}
+
+/** Which way the camera looks: a small switch riding on the bar's right end. */
+#bar .views {
+  position: absolute;
+  right: 10px;
+  bottom: calc(100% + 6px);
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--green-700), var(--green-800));
+  border: 1px solid var(--gold-dim);
+  box-shadow: 0 8px 20px rgba(12, 6, 7, 0.35);
+}
+#bar .views button {
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  color: rgba(244, 236, 218, 0.72);
+}
+#bar .views button[aria-checked="true"] {
+  background: var(--gold-faint);
+  color: var(--gold-bright);
+  box-shadow: inset 0 0 0 1px var(--gold-dim);
+}
+
+#bar button {
+  white-space: nowrap;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 4px;
+  border: 1px solid var(--gold-dim);
+  background: rgba(244, 236, 218, 0.03);
+  font-size: 12px;
+  transition: background .15s, opacity .15s, color .15s;
+}
+#bar button:hover:not(:disabled) { background: var(--gold-faint); color: var(--gold-bright); }
+#bar button:disabled { opacity: .32; cursor: default; }
+#bar button[hidden] { display: none; }
+#bar button.round { width: 34px; padding: 0; font: 400 19px/1 var(--sans); color: var(--gold-bright); }
+#bar .glyph { font: 400 13px/1 var(--sans); letter-spacing: 0; color: var(--gold-bright); }
+/** The move the ticket is asking for, lit up so it can be found. */
+#bar button.nudge:not(:disabled) { color: var(--gold-bright); border-color: var(--gold); animation: nudge-glow 1.4s ease-in-out infinite; }
+@keyframes nudge-glow {
+  50% { background: var(--gold-faint); box-shadow: 0 0 0 2px var(--gold-dim), 0 0 14px rgba(228, 197, 132, 0.45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bar button.nudge:not(:disabled) { animation: none; background: var(--gold-faint); }
+}
+
+#bar .dial, #bar .thermo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 96px;
+}
+#bar .label { color: var(--gold); opacity: .8; font-size: 9.5px; }
+#bar .level { font: italic 400 15px/1 var(--display); letter-spacing: .01em; white-space: nowrap; }
+#bar .level[data-level="0"] { opacity: .5; }
+#bar .temp { font: 500 17px/1 var(--condensed); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+#bar .temp[data-hot="cold"] { color: #a9c2c9; }
+#bar .temp[data-hot="warm"] { color: #ecd49e; }
+#bar .temp[data-hot="hot"] { color: #f0a95e; }
+#bar .temp[data-hot="smoking"] { color: #f06a4a; }
+
+#hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bar-top, 66px) + 10px);
+  transform: translateX(-50%);
+  z-index: 4;
+  margin: 0;
+  font: italic 400 13px/1.4 var(--display);
+  letter-spacing: .01em;
+  color: rgba(36, 20, 23, 0.82);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ── the ticket ──────────────────────────────────────────────────────────── */
+
+:root {
+  --paper: #f4ecda;
+  --paper-ink: #1f1a14;
+  --paper-faint: rgba(31, 26, 20, 0.55);
+  --paper-rule: rgba(160, 124, 58, 0.45);
+  --aside: #9a7633;
+  --golden: #c99434;
+  --done: #2f5a40;
+}
+
+/**
+ * Card stock in a frame: a band of bottle green with a gilt line inside it,
+ * the way the board by the door is done.
+ */
+.framed {
+  background:
+    linear-gradient(var(--paper), var(--paper)) padding-box,
+    linear-gradient(var(--green-700), var(--green-800)) border-box;
+  border: 7px solid transparent;
+  box-shadow:
+    inset 0 0 0 4px var(--paper),
+    inset 0 0 0 5px var(--paper-rule),
+    0 0 0 1px var(--gold-dim),
+    0 18px 40px rgba(10, 18, 12, 0.32), 0 2px 5px rgba(10, 18, 12, 0.2);
+}
+
+#ticket {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  left: calc(16px + env(safe-area-inset-left));
+  z-index: 5;
+  width: 290px;
+  box-sizing: border-box;
+  padding: 16px 18px 14px;
+  color: var(--paper-ink);
+  border-radius: 4px;
+  font: 400 13px/1.35 var(--sans);
+}
+#ticket header {
+  display: flex;
+  justify-content: space-between;
+  color: var(--aside);
+}
+#ticket h1 {
+  margin: 8px 0 2px;
+  font: 500 22px/1.08 var(--condensed);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+/** The dish's name, which is also the way to change it: a caret says it opens. */
+#ticket .dish {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+}
+/** Joined to the last word by a space that does not break, so it never wraps onto a line of its own. */
+#ticket .dish::after {
+  content: "\00a0\00a0▾";
+  font: 400 0.6em/1 var(--sans);
+  color: var(--aside);
+  vertical-align: 0.2em;
+}
+#ticket .dish:hover { color: var(--done); }
+#ticket .tag {
+  margin: 0 0 10px;
+  font: italic 400 13px/1.3 var(--display);
+  color: var(--aside);
+}
+#ticket ol {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--paper-rule);
+  counter-reset: step;
+}
+#ticket li {
+  position: relative;
+  padding: 0 0 9px 28px;
+  counter-increment: step;
+}
+#ticket li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  color: var(--aside);
+  font: 500 10.5px/18px var(--condensed);
+  text-align: center;
+}
+#ticket li[data-done="true"]::before {
+  content: "✓";
+  background: var(--done);
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+#ticket li[data-done="true"] .what { color: var(--done); }
+#ticket .what {
+  display: block;
+  font: 500 14px/1.25 var(--condensed);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+#ticket .how {
+  display: block;
+  font: italic 400 12.5px/1.35 var(--display);
+  color: var(--aside);
+  min-height: 1.35em;
+}
+#ticket .bar {
+  display: block;
+  height: 2px;
+  margin-top: 5px;
+  background: rgba(31, 26, 20, 0.09);
+  overflow: hidden;
+}
+#ticket .bar b {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--golden);
+  transition: width .3s;
+}
+#ticket li[data-done="true"] .bar b { background: var(--done); }
+#ticket footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid var(--paper-rule);
+}
+#ticket .clock { font-size: 18px; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+#ticket .plate {
+  height: 32px;
+  padding: 0 16px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  background: var(--green-700);
+  color: var(--gold-bright);
+  font-size: 12px;
+}
+#ticket .plate:hover:not(:disabled) { background: var(--green-600); }
+#ticket .plate:disabled { opacity: .3; cursor: default; }
+
+/* ── the verdict ─────────────────────────────────────────────────────────── */
+
+#result {
+  position: fixed;
+  top: 50%;
+  right: calc(28px + env(safe-area-inset-right));
+  transform: translateY(-50%) rotate(0.6deg);
+  z-index: 8;
+  width: 340px;
+  box-sizing: border-box;
+  padding: 20px 22px 18px;
+  color: var(--paper-ink);
+  border-radius: 4px;
+  font: 400 13px/1.4 var(--sans);
+  animation: drop .45s cubic-bezier(.2, 1.3, .4, 1);
+}
+#result[hidden] { display: none; }
+#result { max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; }
+@keyframes drop {
+  from { opacity: 0; transform: translateY(-62%) rotate(-2deg); }
+}
+#result header { display: flex; justify-content: space-between; color: var(--aside); }
+#result .stars { margin: 10px 0 0; font-size: 28px; letter-spacing: .1em; color: var(--golden); }
+#result .total { margin: 2px 0 0; }
+#result .total b { font: 700 52px/1 var(--display); }
+#result .total span { font: 400 14px var(--condensed); letter-spacing: .08em; color: var(--paper-faint); margin-left: 4px; }
+#result .verdict { margin: 6px 0 14px; font: italic 400 18px/1.3 var(--display); color: var(--aside); }
+#result ul {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--paper-rule);
+}
+#result li {
+  display: grid;
+  grid-template-columns: 84px 28px 1fr;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 0;
+}
+#result .label { color: var(--aside); }
+#result .score { font: 500 17px var(--condensed); font-variant-numeric: tabular-nums; }
+#result .note { font-size: 12.5px; }
+#result .again {
+  margin-top: 14px;
+  width: 100%;
+  height: 42px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  background: var(--green-700);
+  color: var(--gold-bright);
+  font: 500 13px/1 var(--condensed);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+#result .again:hover { background: var(--green-600); }
+#result .next { display: flex; gap: 8px; }
+#result .next button { flex: 1; }
+#result .menu-again {
+  margin-top: 14px;
+  height: 42px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--green-700);
+  font: 500 13px/1 var(--condensed);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+#result .menu-again:hover { background: var(--gold-faint); }
+
+/* ── the title ───────────────────────────────────────────────────────────── */
+
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: radial-gradient(ellipse at 50% 40%, rgba(10, 18, 13, 0.4), rgba(16, 9, 10, 0.86));
+}
+#intro[hidden] { display: none; }
+#intro .sheet {
+  position: relative;
+  width: min(620px, 100%);
+  box-sizing: border-box;
+  padding: 26px 36px 18px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(201, 164, 92, 0.1), transparent 60%),
+    linear-gradient(180deg, var(--green-700), var(--green-800));
+  color: var(--ink);
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  outline: 1px solid var(--gold-dim);
+  outline-offset: -9px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  font: 400 14px/1.5 var(--sans);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  text-align: center;
+}
+#intro .crest { display: block; width: 92px; margin: 0 auto -6px; color: var(--gold); }
+#intro .crest text { font: 700 26px var(--display); fill: currentColor; letter-spacing: -0.02em; }
+#intro h1 {
+  margin: 0;
+  font: 700 76px/1 var(--display);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+#intro .kicker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0 4px;
+  color: var(--gold);
+  font: 500 13px/1 var(--condensed);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+#intro .kicker::before, #intro .kicker::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--gold-dim);
+}
+#intro .motto { margin: 0 0 18px; font: italic 400 15px/1.4 var(--display); color: rgba(244, 236, 218, 0.85); }
+#intro .page {
+  padding: 16px 20px 6px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 5px var(--paper-rule);
+  text-align: left;
+}
+#intro .lede { margin: 0 0 12px; font: italic 400 15px/1.5 var(--display); }
+
+/** The menu: one card stock button per dish, the one picked set in green and gilt. */
+#intro .menu {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#intro .menu button {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  grid-template-areas: "no name" "no blurb";
+  column-gap: 8px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border: 1px solid var(--paper-rule);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--paper-ink);
+  text-align: left;
+}
+#intro .menu button:hover { background: rgba(201, 164, 92, 0.12); }
+/** An odd one out at the end of the menu — freestyle — takes the whole row. */
+#intro .menu li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+#intro .menu .no { grid-area: no; font: 500 11px/1.4 var(--condensed); color: var(--aside); letter-spacing: .06em; }
+#intro .menu b { grid-area: name; font: 500 14px/1.25 var(--condensed); letter-spacing: .06em; text-transform: uppercase; }
+#intro .menu i { grid-area: blurb; font: italic 400 12px/1.35 var(--display); color: var(--aside); }
+#intro .menu [aria-checked="true"] {
+  background: var(--green-700);
+  border-color: var(--gold);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--green-700), inset 0 0 0 3px var(--gold-dim);
+}
+#intro .menu [aria-checked="true"] .no, #intro .menu [aria-checked="true"] i { color: var(--gold-bright); }
+#intro .hands { border-top: 1px solid var(--paper-rule); padding: 8px 0 4px; }
+#intro .hands summary {
+  cursor: pointer;
+  font: 500 12px/1.6 var(--condensed);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--aside);
+}
+#intro .hands .how { border-top: 0; padding-top: 8px; }
+#intro .how {
+  list-style: none;
+  margin: 0;
+  padding: 12px 0 8px;
+  border-top: 1px solid var(--paper-rule);
+  display: grid;
+  gap: 8px;
+}
+#intro .how li { display: grid; grid-template-columns: 70px 1fr; gap: 10px; font-size: 13px; }
+#intro .how b { font: 500 12px/1.6 var(--condensed); letter-spacing: .14em; text-transform: uppercase; color: var(--aside); }
+#intro kbd {
+  display: inline-block;
+  min-width: 14px;
+  padding: 0 4px;
+  border: 1px solid rgba(31, 26, 20, 0.3);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  font: 600 10.5px/1.5 var(--mono);
+  text-align: center;
+}
+/** However long the page above it, the way in stays on screen. */
+#intro .start {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: 18px;
+  width: 100%;
+  height: 50px;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+  color: var(--green-800);
+  font: 500 15px/1 var(--condensed);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+#intro .start:hover { filter: brightness(1.06); }
+#intro .small { margin: 14px 0 2px; color: rgba(244, 236, 218, 0.7); font-size: 10.5px; }
+#intro .small i { font-style: normal; color: var(--gold); margin: 0 8px; }
+#intro .scrawl {
+  position: absolute;
+  top: 22px;
+  margin: 0;
+  font: 500 19px/1.15 var(--hand);
+  color: rgba(244, 236, 218, 0.82);
+  transform: rotate(-6deg);
+  text-align: left;
+}
+#intro .scrawl.left { left: 28px; }
+#intro .scrawl.right { right: 28px; transform: rotate(5deg); text-align: right; }
+
+body:not([data-playing]) #bar, body:not([data-playing]) #ticket, body:not([data-playing]) #hint { visibility: hidden; }
+
+body[data-plated] #bar, body[data-plated] #hint { opacity: 0; pointer-events: none; transition: opacity .4s; }
+/** Upright, the verdict says all the ticket did and more: the ticket makes way, so the plate has the room between. */
+body[data-plated][data-shape="tall"] #ticket { opacity: 0; pointer-events: none; transition: opacity .4s; }
+
+#ticket .short, #ticket .now { display: none; }
+
+/* ── tall windows: the ticket across the top, the bar along the bottom ───── */
+/* (and short ones — a phone on its side — fold the ticket the same way, into a rail down the left) */
+
+:is(body[data-shape="tall"], body[data-short]) #ticket {
+  left: calc(8px + env(safe-area-inset-left));
+  right: calc(8px + env(safe-area-inset-right));
+  top: calc(8px + env(safe-area-inset-top));
+  width: auto;
+  padding: 9px 11px 8px;
+  border-width: 5px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "title foot" "steps steps" "now now";
+  column-gap: 8px;
+}
+:is(body[data-shape="tall"], body[data-short]) #ticket header, :is(body[data-shape="tall"], body[data-short]) #ticket .tag { display: none; }
+:is(body[data-shape="tall"], body[data-short]) #ticket h1 { grid-area: title; margin: 0; font-size: 17px; align-self: center; text-wrap: balance; }
+:is(body[data-shape="tall"], body[data-short]) #ticket footer { grid-area: foot; border: 0; padding: 0; gap: 8px; }
+:is(body[data-shape="tall"], body[data-short]) #ticket .clock { font-size: 15px; }
+:is(body[data-shape="tall"], body[data-short]) #ticket .plate { height: 28px; padding: 0 10px; }
+:is(body[data-shape="tall"], body[data-short]) #ticket ol {
+  grid-area: steps;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 3px;
+  margin-top: 7px;
+  padding-top: 7px;
+}
+/* Six steps across a phone: small circles, tight type, and a second row rather than off the edge. */
+:is(body[data-shape="tall"], body[data-short]) #ticket li { padding: 0 0 0 18px; min-height: 15px; }
+:is(body[data-shape="tall"], body[data-short]) #ticket li::before { width: 14px; height: 14px; font-size: 9px; line-height: 14px; top: 1px; }
+:is(body[data-shape="tall"], body[data-short]) #ticket li .what, :is(body[data-shape="tall"], body[data-short]) #ticket li .how, :is(body[data-shape="tall"], body[data-short]) #ticket li .bar { display: none; }
+:is(body[data-shape="tall"], body[data-short]) #ticket li .short { display: block; font: 500 11px/17px var(--condensed); letter-spacing: .06em; text-transform: uppercase; }
+:is(body[data-shape="tall"], body[data-short]) #ticket li[data-done="true"] .short { color: var(--done); }
+/** The step in hand, spelled out: two lines at most, and always room for two, so the ticket does not grow and shrink under the camera. */
+:is(body[data-shape="tall"], body[data-short]) #ticket .now {
+  grid-area: now;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.7em;
+  margin: 6px 0 0;
+  font: italic 400 12px/1.35 var(--display);
+  color: var(--aside);
+}
+
+/* The bar on a tall window: as wide as the window, wrapping into rows, with which way to look along the top. */
+body[data-shape="tall"] #bar {
+  width: auto;
+  left: calc(8px + env(safe-area-inset-left));
+  right: calc(8px + env(safe-area-inset-right));
+}
+body[data-shape="tall"] #bar .heat { flex: 1 1 100%; justify-content: center; border-right: 0; padding-right: 0; padding-bottom: 6px; border-bottom: 1px solid var(--gold-faint); }
+:is(body[data-shape="tall"], body[data-short]) #bar .views {
+  position: static;
+  flex: 1 1 100%;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 0 6px;
+  border: 0;
+  border-bottom: 1px solid var(--gold-faint);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:is(body[data-shape="tall"], body[data-short]) #bar .views button { flex: 1 1 0; max-width: 132px; height: 30px; border: 1px solid var(--gold-dim); border-radius: 4px; }
+
+/*
+ * A phone held upright is as often short of height as of width, and every row
+ * the bar takes is kitchen it does not show: tight rows, tight buttons.
+ */
+@media (max-width: 719px) {
+  #bar {
+    gap: 5px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    padding: 6px;
+  }
+  #bar .heat { width: 100%; justify-content: center; border-right: 0; padding-right: 0; padding-bottom: 5px; border-bottom: 1px solid var(--gold-faint); }
+  #bar .moves, #bar .eggs { border-right: 0; padding-right: 0; }
+  #bar button { height: 30px; padding: 0 7px; font-size: 10.5px; letter-spacing: .07em; }
+  #bar button.round { width: 30px; }
+  #bar .moves, #bar .eggs, #bar .season { gap: 4px; }
+  #bar .dial, #bar .thermo { min-width: 64px; gap: 2px; }
+  :is(body[data-shape="tall"], body[data-short]) #bar .views { padding-bottom: 5px; }
+  :is(body[data-shape="tall"], body[data-short]) #bar .views button { height: 28px; }
+  #hint { display: none; }
+  #result {
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 10px;
+    right: 10px;
+    width: auto;
+    transform: none;
+    padding: 14px 16px;
+  }
+  #result .total b { font-size: 38px; }
+  #intro .sheet { padding: 20px 16px 14px; outline-offset: -6px; }
+  #intro h1 { font-size: 50px; }
+  #intro .crest { width: 72px; }
+  #intro .kicker { font-size: 11px; letter-spacing: .14em; gap: 8px; }
+  #intro .page { padding: 14px 14px 4px; }
+  #intro .how li { grid-template-columns: 1fr; gap: 2px; }
+  #intro .menu { grid-template-columns: 1fr; gap: 4px; }
+  #intro .menu button { padding: 6px 8px; }
+  #intro .scrawl { display: none; }
+}
+
+/** A narrow phone: the dish's name a size smaller, so it fits beside the clock more often than not, and the buttons closer. */
+@media (max-width: 380px) {
+  body[data-shape="tall"] #ticket h1 { font-size: 15px; }
+  body[data-shape="tall"] #ticket footer { gap: 6px; }
+  body[data-shape="tall"] #ticket .clock { font-size: 14px; }
+  body[data-shape="tall"] #ticket li .short { font-size: 10px; letter-spacing: .04em; }
+  #bar button { padding: 0 6px; letter-spacing: .05em; }
+}
+
+/* ── the corner menu ─────────────────────────────────────────────────────── */
+
+#menu {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
+  z-index: 6;
+  display: flex;
+  gap: 6px;
+}
+#menu button {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 4px;
+  border: 1px solid var(--gold-dim);
+  background: rgba(36, 20, 23, 0.86);
+  color: var(--ink);
+  white-space: nowrap;
+}
+#menu button:hover { background: var(--green-700); color: var(--gold-bright); }
+#menu button[aria-pressed="true"] { color: #e6a070; }
+body:not([data-playing]) #menu { visibility: hidden; }
+#menu .items { display: flex; gap: 6px; }
+#menu .more { display: none; }
+
+/* On a phone: one button at the end of the burner row, the rest opening up over the bar. */
+body[data-shape="tall"] #bar .heat { position: relative; }
+body[data-shape="tall"] #menu { position: absolute; top: calc(50% - 3px); right: 0; transform: translateY(-50%); z-index: auto; }
+:is(body[data-shape="tall"], body[data-short]) #menu .more { display: inline-flex; align-items: center; justify-content: center; font-size: 18px; letter-spacing: 0; border-radius: 4px; background: rgba(244, 236, 218, 0.03); color: var(--gold-bright); }
+:is(body[data-shape="tall"], body[data-short]) #menu[data-open="true"] .more { background: var(--gold-faint); }
+:is(body[data-shape="tall"], body[data-short]) #menu .items {
+  position: absolute;
+  right: -6px;
+  bottom: calc(100% + 14px);
+  flex-direction: column;
+  align-items: stretch;
+  padding: 6px;
+  border-radius: 5px;
+  border: 1px solid var(--gold-dim);
+  background: rgba(36, 20, 23, 0.96);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+:is(body[data-shape="tall"], body[data-short]) #menu[data-open="false"] .items { display: none; }
+:is(body[data-shape="tall"], body[data-short]) #menu .items button { height: 34px; padding: 0 14px; font-size: 11px; border: 0; background: transparent; }
+
+/* ── the cook's notes ────────────────────────────────────────────────────── */
+
+#note {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bar-top, 66px) + 36px);
+  transform: translateX(-50%);
+  z-index: 6;
+  margin: 0;
+  padding: 9px 18px;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 32px));
+  box-sizing: border-box;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 1px solid var(--gold);
+  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--paper-rule), 0 10px 24px rgba(10, 18, 12, 0.28);
+  font: italic 400 15px/1.3 var(--display);
+  text-align: center;
+  pointer-events: none;
+}
+#note[hidden] { display: none; }
+#note.in { animation: nudge .35s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes nudge { from { opacity: 0; transform: translate(-50%, 8px); } }
+body[data-plated] #note, body:not([data-playing]) #note { display: none; }
+@media (max-width: 719px) {
+  #note { bottom: calc(var(--bar-top, 150px) + 10px); font-size: 13px; }
+}
+
+/** Nothing hovers under a finger, so there is nothing for the hover hint to say — and the notes sit right on the bar. */
+@media (hover: none) and (pointer: coarse) {
+  #hint { display: none; }
+  #note { bottom: calc(var(--bar-top, 66px) + 10px); }
+}
+
+/* ── short windows: a phone on its side ──────────────────────────────────── */
+
+/*
+ * The height is what a phone on its side is short of, so nothing goes along
+ * the top or the bottom: the ticket and the bar stand one over the other in
+ * a rail down the left, and the kitchen has all the rest, top to bottom.
+ */
+body[data-short] { --rail: 236px; }
+
+body[data-short] #ticket {
+  left: calc(8px + env(safe-area-inset-left));
+  right: auto;
+  top: calc(8px + env(safe-area-inset-top));
+  width: var(--rail);
+  max-height: calc(100dvh - var(--bar-top, 230px) - 16px - env(safe-area-inset-top));
+  overflow: hidden;
+  padding: 7px 9px 6px;
+  grid-template-areas: "title clock" "steps plate" "now now";
+}
+body[data-short] #ticket h1 { font-size: 14px; }
+body[data-short] #ticket footer { display: contents; }
+body[data-short] #ticket .clock { grid-area: clock; align-self: center; font-size: 14px; }
+body[data-short] #ticket .plate { grid-area: plate; align-self: center; height: 26px; padding: 0 9px; font-size: 11px; }
+/* The steps as their circles alone: the one in hand is spelled out under them. */
+body[data-short] #ticket ol { justify-content: flex-start; align-self: center; gap: 3px; margin-top: 6px; padding-top: 0; border-top: 0; }
+body[data-short] #ticket li { padding: 0; width: 15px; min-height: 15px; }
+body[data-short] #ticket li::before { position: static; display: block; width: 13px; height: 13px; line-height: 13px; }
+body[data-short] #ticket li .short { display: none; }
+body[data-short] #ticket .now { margin-top: 5px; font-size: 11.5px; }
+
+body[data-short] #bar {
+  left: calc(8px + env(safe-area-inset-left));
+  right: auto;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  margin: 0;
+  width: var(--rail);
+  max-width: none;
+  box-sizing: border-box;
+  justify-content: stretch;
+  gap: 4px;
+  padding: 5px;
+}
+body[data-short] #bar .views { padding-bottom: 4px; }
+body[data-short] #bar .views button { max-width: none; height: 28px; }
+body[data-short] #bar .heat {
+  flex: 1 1 100%;
+  justify-content: space-between;
+  padding: 0 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--gold-faint);
+}
+/* The rest of the buttons a group to a row — the moves two rows of three — each row filling the rail. */
+body[data-short] #bar .moves, body[data-short] #bar .eggs, body[data-short] #bar .season {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  padding: 0;
+  border: 0;
+}
+body[data-short] #bar .group { gap: 4px; }
+body[data-short] #bar button { flex: 1 1 auto; height: 30px; padding: 0 6px; font-size: 10.5px; letter-spacing: .08em; }
+body[data-short] #bar .moves button { flex-basis: 28%; }
+body[data-short] #bar .heat button { flex: none; }
+body[data-short] #bar button.round { width: 30px; padding: 0; }
+body[data-short] #bar .dial, body[data-short] #bar .thermo { min-width: 48px; gap: 2px; }
+body[data-short] #bar .level { font-size: 13px; }
+body[data-short] #bar .temp { font-size: 15px; }
+body[data-short] #menu { position: relative; top: auto; right: auto; z-index: auto; align-self: center; }
+body[data-short] #menu .more { width: 30px; height: 30px; padding: 0; }
+body[data-short] #menu .items { right: -5px; bottom: calc(100% + 10px); }
+body[data-short] #hint { display: none; }
+/* The notes over the middle of the kitchen, not the middle of the window. */
+body[data-short] #note {
+  left: calc(var(--rail) + 16px + (100vw - var(--rail) - 16px) / 2);
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  max-width: min(460px, calc(100vw - var(--rail) - 40px));
+  font-size: 13px;
+  padding: 6px 14px;
+}
+body[data-short] #result { top: calc(8px + env(safe-area-inset-top)); bottom: calc(8px + env(safe-area-inset-bottom)); transform: none; padding: 12px 16px; }
+body[data-short] #result .total b { font-size: 36px; }
+body[data-short] #result .stars { font-size: 22px; }
+
+/** The title on a phone on its side: less of it, so there is room to read. */
+@media (max-height: 519px) {
+  #intro { padding: 8px; }
+  #intro .sheet { padding: 14px 20px 10px; max-height: calc(100dvh - 16px); outline-offset: -6px; }
+  #intro h1 { font-size: 42px; }
+  #intro .crest { width: 60px; }
+  #intro .scrawl { display: none; }
+  #intro .motto { margin-bottom: 10px; }
+  #intro .start { height: 44px; margin-top: 12px; }
+}
