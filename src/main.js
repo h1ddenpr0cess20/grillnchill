@@ -47,7 +47,12 @@ const screen = createPointer({ GFX, stage, camera: kitchen.camera }).screen;
  * The camera frames the patio round the ticket and the bar, wherever they
  * are, and again whenever either changes shape.
  */
-kitchen.covers = () => [...card.covers(), ...hud.covers()];
+/** The corner menu, when it is in its corner rather than folded into the bar. */
+const menuCovers = () => {
+  const nav = document.getElementById('menu');
+  return nav && nav.parentNode === document.body ? [nav.getBoundingClientRect()] : [];
+};
+kitchen.covers = () => [...card.covers(), ...hud.covers(), ...menuCovers()];
 {
   let queued = false;
   const reframe = () => {
@@ -115,6 +120,7 @@ kitchen.awayCovers = () => [...(showing(document.getElementById('ticket')) ? car
 }
 card.onChange = menu;
 createMenu({ game, sound, intro });
+kitchen.frame({ glide: true });
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest?.('button');

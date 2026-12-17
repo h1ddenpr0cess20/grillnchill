@@ -12,7 +12,7 @@
 
 import { BOARD, buildBoard, buildGuide, buildKnife } from './board.js';
 import { PLATE, buildPlate, buildSpatula } from './cookware.js';
-import { BOX, TABLE_Y, buildGrill } from './grill.js';
+import { BOX, LID, TABLE_Y, buildGrill } from './grill.js';
 import { CHIMNEY, TRAY, buildChimney, buildCooler, buildFence, buildProbe, buildSack, buildSauce, buildTable, buildTongs, buildTray } from './patio.js';
 import { buildMill, buildSaltDish, buildTowel } from './props.js';
 import { dusk, seeded } from './textures.js';
@@ -33,27 +33,28 @@ export const LAYOUTS = Object.freeze({
     mill: { x: -21.8, z: 4.2 },
     towel: { x: 26.8, z: 6.2, yaw: 1.5 },
     plate: { x: -1.2, z: 12.4 },
-    probe: { x: 3.4, z: 9.6 },
-    spatula: { x: -1.8, z: 6.0, yaw: Math.PI },
+    probe: { x: 9.2, z: 11.8 },
+    spatula: { x: -9.4, z: 13.8, yaw: -Math.PI / 2 },
     cooler: { x: -36, z: -5.5 },
     sack: { x: 38, z: -9.5 },
     fence: -14.6,
   },
   tall: {
-    tray: { x: -0.2, z: -26.5 },
-    board: { x: 0, z: -14.2 },
-    grill: { x: 0, z: 2.4 },
-    chimney: { x: 9.5, z: -23.6 },
-    sauce: { x: -10.0, z: -22.4 },
-    salt: { x: 10.3, z: -16.6 },
-    mill: { x: 10.3, z: -11.4 },
-    towel: { x: -10.8, z: -12.4, yaw: 0 },
-    plate: { x: 0, z: 17.6 },
-    probe: { x: -9.5, z: 11.6 },
-    spatula: { x: 9.6, z: 11.8, yaw: Math.PI / 2 },
-    cooler: { x: -20, z: -33 },
-    sack: { x: 20, z: -34 },
-    fence: -34.5,
+    /** The grill at the back, so its lid opens over the fence and nothing else; the board, the tray and the plate in front of it. */
+    grill: { x: 0, z: -24 },
+    board: { x: 0, z: -6.8 },
+    tray: { x: -0.2, z: 5.2 },
+    chimney: { x: 14.6, z: -28 },
+    sauce: { x: -14, z: -27.4 },
+    salt: { x: 10.8, z: -9.4 },
+    mill: { x: 10.8, z: -4.2 },
+    towel: { x: -11.2, z: -5.4, yaw: 0 },
+    plate: { x: 0, z: 17.4 },
+    probe: { x: -9.5, z: 14.2 },
+    spatula: { x: 9.6, z: 14.4, yaw: Math.PI / 2 },
+    cooler: { x: -21, z: -36 },
+    sack: { x: 21, z: -37 },
+    fence: -40.5,
   },
 });
 
@@ -240,6 +241,8 @@ export function buildKitchen({ stage, GFX }) {
       return keep;
     }
     corners(gx - BOX.w / 2 - 1.6, gx + BOX.w / 2 + 1.6, 0, GRATE_Y + 1, gz - BOX.d / 2, gz + BOX.d / 2 + 0.6);
+    /** The lid, standing open behind the box: it has to be in shot, clear of the menu, not under it. */
+    corners(gx - BOX.w / 2, gx + BOX.w / 2, GRATE_Y, GRATE_Y + BOX.d + 0.6, gz - BOX.d / 2 - LID.h - 0.6, gz - BOX.d / 2);
     corners(LAYOUT.board.x - BOARD.w / 2, LAYOUT.board.x + BOARD.w / 2, 0, BOARD.h + 2.5, LAYOUT.board.z - BOARD.d / 2, LAYOUT.board.z + BOARD.d / 2);
     corners(LAYOUT.tray.x - TRAY.w / 2 - 0.3, LAYOUT.tray.x + TRAY.w / 2 + 0.3, 0, 2.4, LAYOUT.tray.z - TRAY.d / 2 - 0.3, LAYOUT.tray.z + TRAY.d / 2 + 0.3);
     around(LAYOUT.chimney, CHIMNEY.r + 0.5, CHIMNEY.h);
