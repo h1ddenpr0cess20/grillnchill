@@ -38,8 +38,26 @@ export function createNotes({ game, root = document.body }) {
     }
     return what === 'salt' ? 'A pinch of salt on this side. Now the pepper.' : 'Pepper on this side. Now the salt.';
   };
+  /** Why a wait stopped by itself: what wants the cook now. */
+  const REACHED = {
+    chimney: 'The top coals have ashed over. Pick up the chimney (G) and pour.',
+    fire: 'The coals are hot. Food on.',
+    turn: 'That side is seared. Turn it over.',
+    burn: 'It is starting to burn. Move it off the coals.',
+    close: 'Nearly at temperature. Probe it, and get ready to pull it.',
+    sear: 'Seared both sides.',
+    rest: 'Rested. Slice it.',
+    cheese: 'The cheese has melted.',
+    toast: 'The bun is toasted. Take it off.',
+    skin: 'The skin is crisp.',
+    sauce: 'Glazed.',
+    roll: 'Browned all round.',
+    corn: 'The corn is charred.',
+    long: 'Five minutes on the clock.',
+  };
   game.on((e) => {
-    if (e.type === 'light') tell('Lit. Give it a minute to catch — the top coals go gray when it is ready.', 3.2);
+    if (e.type === 'fast' && e.reached && REACHED[e.reached]) tell(REACHED[e.reached], 3.2);
+    else if (e.type === 'light') tell('Lit. Give it a minute to catch — the top coals go gray when it is ready.', 3.2);
     else if (e.type === 'chimney-wait') tell(e.lit > 0 ? `Not yet — only ${Math.round(e.lit * 100)}% caught. Wait for the top to ash over.` : 'Light the chimney first.');
     else if (e.type === 'dump') tell(e.where === 'left' ? 'Banked on the left: sear over there, finish on the right.' : 'Spread out: hot everywhere.', 2.6);
     else if (e.type === 'tear') tell(`The ${name(e.food)} stuck and tore. Oil the grate, and let it crust before you move it.`, 3.4);

@@ -155,6 +155,8 @@ export function createHud({ game, root = document.body }) {
       act('turn').disabled = !sel || !['grill', 'board', 'tray'].includes(game.where.get(sel));
       act('press').disabled = !onGrill || !['patty', 'thigh'].includes(sel.kind);
       act('fast').setAttribute('aria-pressed', String(game.fast));
+      const hurry = `wait ×${game.hurry}`;
+      if (act('fast').textContent !== hurry) act('fast').textContent = hurry;
       if (lastTool !== hand.tool) {
         lastTool = hand.tool;
         for (const b of bar.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === hand.tool));

@@ -54,7 +54,7 @@ build), with a preview for every branch.
 | **salt, pepper** | `S` and `K`, or pick them up and click the food: a pinch seasons the face that is up, and you can see it on the meat. `F` turns it over, on the sheet pan as on the grate, to do the other side. |
 | **probe** | `T`, then click the meat. It reads the middle, with the lag a real one has: give it a moment to settle. It stays in until you click again. |
 | **knife** | On the board the knife follows the pointer; click (or `C`) to cut. Turn the steak with `R` first so the grain runs toward you, then cut across it. |
-| **wait** | `space`, or **wait ×8**, runs the clock eight times as fast, for the long parts: the chimney, a rest, a chicken thigh under the lid. |
+| **wait** | `space`, or **wait**, runs the clock fast for the long parts (the chimney, the cook, a rest, a chicken thigh under the lid), and stops by itself when the food wants you: the coals ready, a side seared, nearly at temperature, starting to burn, the rest done. |
 | **look** | **all · board · grill**, or `V`, or the mouse wheel. |
 | **°C / °F** | The **°F** / **°C** chip switches every temperature in the game. A browser set to US English starts in Fahrenheit. |
 | **serve** | The button on the ticket, or `enter`, whenever it looks right. |
