@@ -5,7 +5,8 @@
  * coals — thin and blue-gray most of the time, a thick yellow-gray billow
  * with a flare-up — and leaks out round a shut lid. Flame licks up through
  * the grate where a flare-up is burning. Sparks are the spit when fat lands
- * on a hot coal, and the shower when the chimney is poured out.
+ * on a hot coal, and the shower when the chimney is poured out. Grains of
+ * salt and pepper fall from the shaker and the mill onto the food.
  *
  * A fixed pool of sprites, reused; nothing is made or thrown away per frame.
  * Positions are given in the yard's frame.
@@ -16,6 +17,7 @@ import { puff } from '../scene/textures.js';
 const SOFT = 90;
 const FLAMES = 40;
 const SPARKS = 50;
+const GRAINS = 60;
 
 export function createParticles({ GFX, room }) {
   const texture = puff(GFX);
@@ -35,8 +37,9 @@ export function createParticles({ GFX, room }) {
     soft: Array.from({ length: SOFT }, () => make(false, 'smoke')),
     flame: Array.from({ length: FLAMES }, () => make(true, 'flame')),
     spark: Array.from({ length: SPARKS }, () => make(true, 'spark')),
+    grain: Array.from({ length: GRAINS }, () => make(false, 'grain')),
   };
-  const all = [...pools.soft, ...pools.flame, ...pools.spark];
+  const all = [...pools.soft, ...pools.flame, ...pools.spark, ...pools.grain];
   let live = 0;
 
   function free(pool) {
@@ -50,9 +53,9 @@ export function createParticles({ GFX, room }) {
 
   const jitter = (s) => (Math.random() - 0.5) * s;
 
-  /** One of `kind` at (x, y, z): 'smoke', 'thick', 'steam', 'flame' or 'spark'. */
+  /** One of `kind` at (x, y, z): 'smoke', 'thick', 'steam', 'flame', 'spark', 'salt' or 'pepper'. */
   function emit(kind, x, y, z, scale = 1) {
-    const pool = kind === 'flame' ? pools.flame : kind === 'spark' ? pools.spark : pools.soft;
+    const pool = kind === 'flame' ? pools.flame : kind === 'spark' ? pools.spark : kind === 'salt' || kind === 'pepper' ? pools.grain : pools.soft;
     const p = free(pool);
     p.kind = kind;
     p.age = 0;
@@ -84,6 +87,13 @@ export function createParticles({ GFX, room }) {
       p.size = [1.6 * scale, 0.5 * scale];
       p.peak = 0.75;
       m.color.setRGB(1, 0.45 + Math.random() * 0.25, 0.12);
+    } else if (kind === 'salt' || kind === 'pepper') {
+      /** A grain dropped from about four inches up: it falls, and is gone on the food. */
+      p.life = 0.42 + Math.random() * 0.12;
+      p.vel = [jitter(1.2), -2 - Math.random() * 2, jitter(1.2)];
+      p.size = kind === 'salt' ? [0.16, 0.16] : [0.2, 0.2];
+      p.peak = 1;
+      m.color.set(kind === 'salt' ? 0xf4f1ea : 0x1c1612);
     } else {
       p.life = 0.5 + Math.random() * 0.5;
       const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 3;
@@ -114,6 +124,7 @@ export function createParticles({ GFX, room }) {
           continue;
         }
         if (p.kind === 'spark') p.vel[1] -= 14 * dt;
+        else if (p.kind === 'salt' || p.kind === 'pepper') p.vel[1] -= 20 * dt;
         else {
           p.vel[0] *= 1 - dt * 0.4;
           p.vel[2] *= 1 - dt * 0.4;
@@ -123,7 +134,7 @@ export function createParticles({ GFX, room }) {
         p.sprite.position.z += p.vel[2] * dt;
         const size = p.size[0] + (p.size[1] - p.size[0]) * k;
         p.sprite.scale.set(size, p.kind === 'flame' ? size * 1.6 : size, 1);
-        const fade = p.kind === 'spark' ? 1 - k : p.kind === 'flame' ? Math.min(1, k * 8) * (1 - k) : Math.min(1, k * 5) * (1 - k) * (1 - k);
+        const fade = p.kind === 'salt' || p.kind === 'pepper' ? (k > 0.85 ? (1 - k) / 0.15 : 1) : p.kind === 'spark' ? 1 - k : p.kind === 'flame' ? Math.min(1, k * 8) * (1 - k) : Math.min(1, k * 5) * (1 - k) * (1 - k);
         p.sprite.material.opacity = p.peak * fade;
         if (p.kind === 'flame') p.sprite.material.color.g = Math.max(0.15, p.sprite.material.color.g - dt * 0.8);
         p.sprite.material.rotation += dt * 0.4;

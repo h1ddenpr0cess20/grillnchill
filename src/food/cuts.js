@@ -479,10 +479,19 @@ export function surfaceColor(kind, { brown = 0, cooked = 0, sauce = 0, caramel =
   /** Fat shows pale on raw meat; seared, it browns into the crust and all but disappears. */
   if (fat > 0) mix(out, FAT_SEAR(b * 0.9), fat * (1 - Math.min(0.85, b * 0.8)), out);
   if (sauce > 0.02) mix(out, SAUCE(caramel), Math.min(1, sauce) * 0.92, out);
-  /** A grain of pepper or salt, scattered by the cell's own jitter. */
-  const r = jitter(i, j, seed + 11);
-  if (pepper > 0 && r < Math.min(0.07, pepper * 0.022)) mix(out, [0.02, 0.016, 0.014], 0.85, out);
-  else if (salt > 0 && r > 1 - Math.min(0.035, salt * 0.012)) mix(out, [0.85, 0.85, 0.82], 0.55, out);
+  /**
+   * Grains of pepper and flakes of salt, scattered by a jitter over pairs of
+   * pixels so each is big enough to see from across the table: a pinch is a
+   * visible dusting, a second pinch more, up to a heavy hand. Seared, salt
+   * melts into the crust and pepper toasts darker.
+   */
+  const r = jitter(i >> 1, j >> 1, seed + 11);
+  const pep = Math.min(0.14, pepper * 0.06);
+  const sal = Math.min(0.12, salt * 0.055) * (1 - Math.min(0.7, brown * 0.6));
+  if (pepper > 0 && r < pep) {
+    const k = jitter(i >> 1, j >> 1, seed + 23);
+    mix(out, k < 0.5 ? [0.018, 0.014, 0.012] : [0.09, 0.06, 0.04], 0.9, out);
+  } else if (salt > 0 && r > 1 - sal) mix(out, [0.95, 0.94, 0.9], 0.7, out);
   return out;
 }
 
