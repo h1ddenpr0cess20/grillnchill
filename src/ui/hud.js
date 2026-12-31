@@ -108,8 +108,8 @@ export function createHud({ game, root = document.body }) {
   };
   const TOOL = {
     brush: 'drag over the food to brush on sauce · esc to put it down',
-    salt: 'click the food for a pinch — the side facing up · esc to put it down',
-    pepper: 'click the food for a twist — the side facing up · esc to put it down',
+    salt: 'click the food for a pinch — the side facing up · F turns it over · esc to put it down',
+    pepper: 'click the food for a twist — the side facing up · F turns it over · esc to put it down',
     probe: 'click a piece of meat to push the probe in',
     chimney: 'hold down over the grate to pour, where you want the coals · click off the grill to set it down',
   };
@@ -151,10 +151,12 @@ export function createHud({ game, root = document.body }) {
 
       const sel = game.selected;
       const onGrill = sel && game.where.get(sel) === 'grill';
-      act('flip').disabled = !onGrill;
+      act('flip').disabled = !sel || !['grill', 'board', 'tray', 'plate'].includes(game.where.get(sel));
       act('turn').disabled = !sel || !['grill', 'board', 'tray'].includes(game.where.get(sel));
       act('press').disabled = !onGrill || !['patty', 'thigh'].includes(sel.kind);
       act('fast').setAttribute('aria-pressed', String(game.fast));
+      const hurry = `wait ×${game.hurry}`;
+      if (act('fast').textContent !== hurry) act('fast').textContent = hurry;
       if (lastTool !== hand.tool) {
         lastTool = hand.tool;
         for (const b of bar.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === hand.tool));
@@ -169,7 +171,7 @@ export function createHud({ game, root = document.body }) {
       else if (z.hot) line = HINTS[z.hot] ?? '';
       else if (z.food && z.zone === 'grill') line = `${z.food.def.name}: click to flip · drag to move · right-click for an eighth turn${['patty', 'thigh'].includes(z.food.kind) ? ' · P to press' : ''}`;
       else if (z.zone === 'board' && game.foods.some((f) => f.kind === 'steak' && game.where.get(f) === 'board')) line = 'click to cut where the blade is · right-click to turn the steak · drag it to the plate';
-      else if (z.food) line = `${z.food.def.name}: click to pick it up · drag it where it goes`;
+      else if (z.food) line = `${z.food.def.name}: click to pick it up · drag it where it goes · F to turn it over`;
       else if (z.zone === 'grill') line = fire.total < 1 ? 'no fire yet — the chimney first' : 'the grate: hot over the coals, cooler where there are none';
       text(hint, line);
 

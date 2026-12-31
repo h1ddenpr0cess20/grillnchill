@@ -7,6 +7,8 @@ export function wireSound({ game, sound }) {
   /** How hot the grate is under a piece, for how loud it lands. */
   const heatUnder = (food) => {
     const fire = game.fire;
+    /** Only the grate is over the coals: a piece on the tray or the board makes no sizzle. */
+    if (game.where.get(food) !== 'grill') return 0;
     return Math.min(1.4, fire.heatAt(food.pos[0], food.pos[2]) * 1.2);
   };
   let beeped = null;
@@ -21,7 +23,7 @@ export function wireSound({ game, sound }) {
       case 'vent': sound.play('knob'); break;
       case 'pickup': sound.play('tongs'); break;
       case 'on-grill': sound.play('splash', heatUnder(e.food), 3); break;
-      case 'flip': sound.play('tongs'); sound.play('splash', heatUnder(e.food) * 0.8, 2); break;
+      case 'flip': sound.play('tongs'); if (heatUnder(e.food) > 0.05) sound.play('splash', heatUnder(e.food) * 0.8, 2); break;
       case 'turn': sound.play('tongs'); break;
       case 'tear': sound.play('scrape'); break;
       case 'press': sound.play('splash', 1.2, 4); break;

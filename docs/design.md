@@ -196,7 +196,13 @@ and sparks are pooled sprites (`view/particles.js`).
 ## The game (`src/game`)
 
 `game.js` is the glue: where everything is, the pointer and the keys, the
-tools, and the events the sound and the notes listen for. `dishes.js` is the
+tools, and the events the sound and the notes listen for. The clock can be
+hurried, twenty times with food over the coals and sixty without, and the
+grill is stepped for as long as the frame can spare rather than a fixed
+number of steps, so a slow machine hurries as much as it can. A wait stops
+by itself the moment the food wants the cook: the chimney ready to pour, a
+side seared, a piece a couple of degrees short of its pull temperature, the
+first black, a rest done. `dishes.js` is the
 menu: per dish, what comes out on the sheet pan, its steps, and how each
 step's progress is read off the food. `grade.js` measures the dish
 (`measureDish`) and marks it (`gradeDish`), each dish on its own parts:

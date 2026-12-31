@@ -45,16 +45,16 @@ build), with a preview for every branch.
 
 | | |
 |---|---|
-| **chimney** | Click the chimney (or **light**) to light the paper under it, and wait: the coals catch from the bottom and the top ones go gray in a few minutes. Then pick it up (`G`) and pour over the grill: **two-zone** puts it all on the left, **spread** over the whole floor. Pour too early and half of it is still black. |
+| **chimney** | Click the chimney (or **light**) to light the paper under it, and wait: the coals catch from the bottom and the top ones go gray in a few minutes. Then pick it up (`G`) and pour over the grill, a click at a time or held down: **two-zone** puts it all on the left, **spread** over the whole floor. Pour too early and half of it is still black. Empty, or clicked away from the grill, it goes back down and the view stands back. |
 | **vent and lid** | The vent under the bowl (`1` `2` `3`, shut, half, open) is how much air the fire gets, so how hot it burns and how fast. The lid (`L`, or its handle) shuts the heat in like an oven and smothers flare-ups; up, the grill is only hot underneath. The gauge on the lid and the bar read the air inside. |
 | **tongs** | Drag a piece to carry it: from the sheet pan to the grate, over the coals or away from them, to the board or the plate. Click it on the grate to flip it (`F`); right-click, or `R`, gives it an eighth of a turn where it lies, and that turn is how you get a crosshatch. Brats and corn roll a quarter turn at a flip. |
 | **oil the grate** | `O`, or the towel: an oiled grate lets go of meat. On a dry one, meat that has not seared enough yet sticks, and pulling it tears the crust off. |
 | **press** | `P`, or the spatula. The juice goes into the fire, and the patty is drier for it. Some people do it anyway. |
 | **sauce** | Pick up the brush (`B`) and drag it over the food. Sauce stops a crust forming under it and cooks into a glaze itself: on with the lid down at the end it lacquers; on early over the coals it burns black. |
-| **salt, pepper** | `S` and `K`, or pick them up and click the food: it seasons the face that is up. Turn it over and do the other side. |
+| **salt, pepper** | `S` and `K`, or pick them up and click the food: a pinch seasons the face that is up, and you can see it on the meat. `F` turns it over, on the sheet pan as on the grate, to do the other side. |
 | **probe** | `T`, then click the meat. It reads the middle, with the lag a real one has: give it a moment to settle. It stays in until you click again. |
 | **knife** | On the board the knife follows the pointer; click (or `C`) to cut. Turn the steak with `R` first so the grain runs toward you, then cut across it. |
-| **wait** | `space`, or **wait ×8**, runs the clock eight times as fast, for the long parts: the chimney, a rest, a chicken thigh under the lid. |
+| **wait** | `space`, or **wait**, runs the clock fast for the long parts (the chimney, the cook, a rest, a chicken thigh under the lid), and stops by itself when the food wants you: the coals ready, a side seared, nearly at temperature, starting to burn, the rest done. |
 | **look** | **all · board · grill**, or `V`, or the mouse wheel. |
 | **°C / °F** | The **°F** / **°C** chip switches every temperature in the game. A browser set to US English starts in Fahrenheit. |
 | **serve** | The button on the ticket, or `enter`, whenever it looks right. |

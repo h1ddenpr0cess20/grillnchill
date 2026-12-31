@@ -16,7 +16,7 @@ import { brushed, cedar, fence, sackLabel, sauceLabel, walnut } from './textures
 /** The chimney: its radius, its height, and how high the coals in it come when it is full. */
 export const CHIMNEY = Object.freeze({ r: 3.1, h: 10.5, full: 8.6 });
 /** The sheet pan: its size inside the rim, and the rim's height. */
-export const TRAY = Object.freeze({ w: 13.5, d: 9.2, rim: 0.7 });
+export const TRAY = Object.freeze({ w: 15.5, d: 11, rim: 0.7 });
 
 /** A lump of charcoal: an icosahedron pushed about, indexed, its normals its own. */
 export function lump(GFX, random, size = 0.45) {

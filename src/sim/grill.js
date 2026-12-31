@@ -20,6 +20,8 @@ import { GRATE, footprint, grill, meltOn, rest } from './food.js';
 /** How often cooking is worked out, in seconds. */
 export const STEP = 0.1;
 
+const now = () => globalThis.performance?.now() ?? Date.now();
+
 export function createGrill({ fire = createFire(), random = Math.random } = {}) {
   /** Food on the grate. */
   const items = [];
@@ -180,16 +182,24 @@ export function createGrill({ fire = createFire(), random = Math.random } = {}) 
       const i = items.indexOf(food);
       if (i >= 0) items.splice(i, 1);
     },
-    /** As long as it takes, in steps of `STEP`. */
-    update(dt) {
+    /**
+     * As long as it takes, in steps of `STEP`, for at most `budget`
+     * milliseconds: a hurried clock on a slow machine runs as fast as the
+     * machine can step it, and no faster. What could not be stepped is
+     * dropped rather than owed. Returns the seconds actually stepped, so
+     * the clock the cook sees is the one the food was cooked by.
+     */
+    update(dt, budget = 6) {
       debt += dt;
+      const t0 = now();
       let n = 0;
-      while (debt >= STEP && n < 5) {
+      while (debt >= STEP && (n < 2 || now() - t0 < budget)) {
         step(STEP);
         debt -= STEP;
         n += 1;
       }
-      if (debt > STEP * 5) debt = 0;
+      if (debt > STEP * 2) debt = 0;
+      return n * STEP;
     },
     step,
     reset() {
